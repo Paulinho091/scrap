@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Registo de scrap</title>
+<meta name="description" content="Registo de scrap por tipo, dia e semana.">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme:light)"><meta name="theme-color" content="#141414" media="(prefers-color-scheme:dark)">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Scrap">
+<link rel="manifest" href="app.webmanifest"><link rel="icon" href="icone.png"><link rel="apple-touch-icon" href="icone.png">
+<style>
+@font-face{font-family:Barlow;font-weight:500;font-display:swap;src:url(barlow-500.woff2) format('woff2')}
+@font-face{font-family:Barlow;font-weight:600;font-display:swap;src:url(barlow-600.woff2) format('woff2')}
+@font-face{font-family:Barlow;font-weight:700;font-display:swap;src:url(barlow-700.woff2) format('woff2')}
+:root{color-scheme:light dark;--bg:light-dark(#fff,#141414);--ink:light-dark(#111,#f3f3f3);--mut:light-dark(#5c5c5c,#a9a9a9);--soft:light-dark(#f1f1ef,#232323);--line:light-dark(#dcdcd8,#363636);--bad:light-dark(#b3261e,#ff8a80);
+--rolo:light-dark(#257de0,#338ced);--angulo:light-dark(#f47230,#e76624);--largura:light-dark(#00b894,#00a888);--outros:light-dark(#f2a600,#d28e05)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 17px/1.45 Barlow,"Segoe UI",system-ui,sans-serif;overflow-x:clip;font-variant-numeric:tabular-nums}
+button,input,textarea,select{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none;min-height:44px;touch-action:manipulation}
+button:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+h1,h2,p{margin:0}h1{font-size:32px;line-height:1.05;font-weight:700}h2{font-size:20px;font-weight:700}
+.mut{color:var(--mut)}.sm{font-size:15px}[hidden]{display:none!important}
+.b{background:var(--soft);border-radius:12px;padding:10px 16px;font-weight:600}
+.p{background:var(--ink);color:var(--bg);border-radius:14px;padding:14px 18px;font-weight:700}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+#app{min-height:100%;max-width:640px;margin:auto;display:flex;flex-direction:column;padding:16px 16px 0}
+main{flex:1;padding-bottom:24px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:14px}
+.note{background:var(--soft);border-radius:12px;padding:10px 14px;margin-bottom:14px;font-size:15px}
+.tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.tile{color:#111;border-radius:20px;padding:16px;text-align:left;min-height:clamp(128px,21vh,190px);display:flex;flex-direction:column;justify-content:space-between;transition:transform .12s}
+.tile:active{transform:scale(.97)}
+.tile b{font-size:25px;line-height:1.1;font-weight:700}.tile span{font-size:16px;font-weight:600}
+.day{display:flex;justify-content:space-between;align-items:baseline;margin:22px 0 4px}
+.big{font-size:44px;font-weight:700;line-height:1.05}
+.lim{height:10px;border-radius:5px;background:var(--soft);overflow:hidden;margin:8px 0 4px}.lim i{display:block;height:100%;background:var(--ink)}
+.over{color:var(--bad);font-weight:700}
+.row{display:grid;grid-template-columns:14px minmax(0,1fr) auto;gap:12px;align-items:center;width:100%;text-align:left;padding:10px 0;border-bottom:1px solid var(--line);min-height:56px}
+.dot{width:14px;height:14px;border-radius:4px}.row small{display:block;color:var(--mut);font-size:14px}.row b{font-size:19px}
+nav{position:sticky;bottom:0;background:var(--bg);display:grid;grid-template-columns:repeat(3,1fr);border-top:1px solid var(--line);margin:0 -16px;padding:6px 8px calc(6px + env(safe-area-inset-bottom,0px))}
+nav button{font-weight:600;color:var(--mut);border-radius:12px;min-height:50px}nav [aria-current=page]{color:var(--ink);background:var(--soft)}
+</style>
+<div id="app">
+<main id="view" aria-live="off"><p class="mut">A carregar os registos…</p></main>
+<nav aria-label="Vistas"><button data-go="registar">Registar</button><button data-go="semana">Semana</button><button data-go="historico">Histórico</button></nav>
+</div>
+
+<style>
+.wk{display:grid;grid-template-columns:48px minmax(0,1fr) 48px;align-items:center;text-align:center;margin-bottom:12px}
+.wk button{font-size:26px;background:var(--soft);border-radius:12px;height:48px}
+.bars{display:grid;gap:4px;margin:18px 0 10px}
+.bar{display:grid;grid-template-columns:44px minmax(0,1fr) 58px;gap:8px;align-items:center;width:100%;text-align:left;font-weight:600;border-radius:10px;padding:0 4px}
+.bar[aria-expanded=true]{background:var(--soft)}
+.stk{display:flex;gap:2px;height:24px}.stk i{height:100%;min-width:2px}.stk i:last-child{border-radius:0 4px 4px 0}
+.bar>span:last-child{text-align:right}
+.key{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:15px}.key span{display:flex;gap:6px;align-items:center}
+.kind{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:8px 0 22px}
+.kind div{background:var(--soft);border-radius:14px;padding:12px 14px}.kind b{display:block;font-size:26px;line-height:1.15}
+.kind span{display:flex;gap:8px;align-items:center;font-size:15px}
+.mot{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;padding:6px 0}.mot i{grid-column:1/-1;height:8px;border-radius:0 4px 4px 0;background:var(--ink)}
+.act{display:flex;flex-wrap:wrap;gap:10px;margin:22px 0}.act button{flex:1 1 150px}
+table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:8px 2px;border-bottom:1px solid var(--line);text-align:right}td:first-child,th:first-child{text-align:left}
+summary{min-height:44px;display:flex;align-items:center;font-weight:600;cursor:pointer}
+</style>
+
+<style>
+dialog{border:0;background:var(--bg);color:var(--ink);padding:16px;width:100%;max-width:640px;max-height:96dvh;margin:auto auto 0;border-radius:22px 22px 0 0;overflow:auto}
+dialog::backdrop{background:#000a}
+.typ{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:10px 0}
+.typ button{border-radius:10px;background:var(--soft);font-size:15px;font-weight:600;padding:0 2px}.typ [aria-pressed=true]{color:#111;background:var(--c)}
+#num{font-size:56px;font-weight:700;line-height:1.1;text-align:center;padding:6px 0;overflow:hidden}#num small{font-size:22px;color:var(--mut)}
+.pad{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.pad button{height:clamp(48px,7.6dvh,62px);font-size:26px;font-weight:600;background:var(--soft);border-radius:14px}.pad button:active{background:var(--line)}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:10px 3px}.chips button{flex:none;background:var(--soft);border-radius:22px;padding:0 16px;font-size:16px}.chips [aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.f{display:grid;gap:4px;margin:12px 0;font-size:15px;font-weight:600}.f input,.f textarea,.f select{width:100%;min-height:48px;font-size:17px;padding:8px 12px;border:1px solid var(--line);border-radius:12px;background:var(--bg)}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+#toast{position:fixed;left:16px;right:16px;bottom:84px;max-width:608px;margin:auto;background:var(--ink);color:var(--bg);border-radius:14px;padding:8px 8px 8px 16px;display:flex;justify-content:space-between;align-items:center;gap:10px;font-weight:600;z-index:5}
+#toast button{text-decoration:underline;padding:0 12px}
+</style>
+<dialog id="sheet" aria-label="Registar peso">
+<div class="top" style="margin:0"><h2 id="sh">Novo registo</h2><button class="b" id="close">Fechar</button></div>
+<div class="typ" id="typ"></div>
+<div id="num" aria-live="polite"></div>
+<div class="pad" id="pad"></div>
+<div class="chips" id="mot" aria-label="Motivo"></div>
+<details id="more"><summary>Data, turno e nota</summary>
+<div class="two"><label class="f">Data<input type="date" id="fd"></label><label class="f">Turno<select id="ft"><option value="">Sem turno</option><option>Manhã</option><option>Tarde</option><option>Noite</option></select></label></div>
+<label class="f">Nota<input id="fn" maxlength="120" placeholder="Opcional"></label></details>
+<p id="err" class="over" role="alert"></p>
+<div class="act" style="margin:8px 0 0"><button class="b" id="del">Apagar</button><button class="p" id="save">Guardar</button></div>
+</dialog>
+
+<style>
+.dl{display:grid;grid-template-columns:14px 74px minmax(0,1fr) 48px;gap:10px;align-items:start;padding:10px 0;border-bottom:1px solid var(--line)}
+.dl .dot{margin-top:17px}.dl>div:nth-child(2){padding-top:11px;font-weight:700}.dl .in{display:grid;gap:8px}
+.dl input{width:100%;height:48px;font-size:22px;font-weight:600;text-align:right;padding:0 12px;border:1px solid var(--line);border-radius:12px;background:var(--bg)}.dl input[aria-invalid=true]{border:2px solid var(--bad)}
+.dl button{height:48px;font-size:24px;background:var(--soft);border-radius:12px}.dl small{color:var(--mut);font-size:14px;text-align:right}
+</style>
+<dialog id="dia" aria-label="Fechar o dia">
+<div class="top" style="margin:0"><h2>Fechar o dia</h2><button class="b" id="dclose">Fechar</button></div>
+<div class="two"><label class="f">Data<input type="date" id="dd"></label><label class="f">Turno<select id="dt"><option value="">Sem turno</option><option>Manhã</option><option>Tarde</option><option>Noite</option></select></label></div>
+<div id="dls"></div>
+<p class="mut sm" style="margin-top:8px">Deixa vazio o que não houver. O + junta outro peso do mesmo tipo.</p>
+<div class="day" style="margin:12px 0"><h2>Total a guardar</h2><span class="big" id="dsum" style="font-size:36px"></span></div>
+<p id="derr" class="over" role="alert"></p>
+<button class="p" id="dsave" style="width:100%">Guardar o dia</button>
+</dialog>
+
+<dialog id="cfg" aria-label="Definições">
+<div class="top" style="margin:0"><h2>Definições</h2><button class="b" id="cclose">Fechar</button></div>
+<div class="two"><label class="f">Unidade<input id="cu" maxlength="6"></label><label class="f">Limite por dia<input id="cl" inputmode="decimal" placeholder="Sem limite"></label></div>
+<label class="f">Motivos, um por linha<textarea id="cm" rows="7"></textarea></label>
+<p id="cerr" class="over" role="alert"></p>
+<button class="p" id="csave" style="width:100%">Guardar definições</button>
+<h2 style="margin-top:24px">Cópia de segurança</h2><p class="mut sm">Os registos ficam guardados só neste telemóvel. Guarda uma cópia de vez em quando.</p>
+<div class="act" style="margin:12px 0 0"><button class="b" id="bk">Guardar cópia</button><button class="b" id="rs">Repor cópia</button></div><input type="file" id="rf" accept=".json,application/json" hidden>
+</dialog>
+
+<dialog id="mv" aria-label="Mudar a semana">
+<h2>De que semana são estes registos?</h2><p class="mut sm">Escolhe um dia qualquer dessa semana. Os dias da semana mantêm-se.</p>
+<label class="f">Data<input type="date" id="md"></label><p id="merr" class="over" role="alert"></p>
+<div class="act" style="margin:0"><button class="b" id="mclose">Cancelar</button><button class="p" id="msave">Mudar</button></div>
+</dialog>
+<div id="toast" role="status" hidden><span></span><button>Anular</button></div>
+
+<script src="xlsx.min.js" defer></script>
+<script>
+{
+const $=i=>document.getElementById(i),T=[['rolo','Rolo'],['angulo','Ângulo'],['largura','Largura'],['outros','Outros']],TN=Object.fromEntries(T);
+const DN=['Seg','Ter','Qua','Qui','Sex','Sáb','Dom'],DL=['Segunda','Terça','Quarta','Quinta','Sexta','Sábado','Domingo'];
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt()+';');
+const f=(n,d=1)=>n.toLocaleString('pt-PT',{minimumFractionDigits:d,maximumFractionDigits:2,useGrouping:false});
+const p2=n=>String(n).padStart(2,'0'),iso=d=>d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate());
+const dt=s=>{const[a,b,c]=s.split('-').map(Number);return new Date(a,b-1,c)},add=(s,n)=>{const d=dt(s);d.setDate(d.getDate()+n);return iso(d)};
+const dow=s=>(dt(s).getDay()+6)%7,mon=s=>add(s,-dow(s)),today=()=>iso(new Date());
+const sh=s=>dt(s).toLocaleDateString('pt-PT',{day:'numeric',month:'short'}).replace('.','').replace(' de ',' ');
+const span=w=>sh(w)+' a '+sh(add(w,6));
+const sum=a=>Math.round(a.reduce((x,r)=>x+r.v,0)*100)/100;
+const DEF={un:'kg',lim:0,mot:['Troca de rolo','Emenda','Medida errada','Material colado','Afinação','Avaria']};
+let shared=[],local=[],cfg={...DEF},mode='wait',db=null,tab='registar',week=null,open=null,ed=null,late=false,last={};
+const LS={g:(k,d)=>{try{return JSON.parse(localStorage.getItem('scrap.'+k))??d}catch{return d}},s:(k,v)=>{try{localStorage.setItem('scrap.'+k,JSON.stringify(v));return true}catch{return false}}};
+const all=()=>[...shared,...local];
+const ok=r=>r&&/^\d{4}-\d\d-\d\d$/.test(r.d)&&TN[r.t]&&typeof r.v==='number'&&isFinite(r.v);
+const wk=w=>all().filter(r=>mon(r.d)===w);
+const weeks=()=>[...new Set(all().map(r=>mon(r.d)))].sort().reverse();
+const U=()=>esc(cfg.un);
+
+async function put(r){const{id,_l,...o}=r;
+ if(mode==='db'&&!_l){try{await db.doc('registos/'+id).set(o);return true}catch(e){if(e.code!=='invalid_argument')throw e;goLocal()}}
+ if(mode!=='local')throw 0;
+ local=local.filter(x=>x.id!==id).concat({...r,_l:1});if(!LS.s('reg',local))throw 0;render();return true}
+async function rem(r){if(r._l){local=local.filter(x=>x.id!==r.id);LS.s('reg',local);render()}else await db.doc('registos/'+r.id).delete()}
+function goLocal(){mode='local';local=LS.g('reg',[]).filter(ok);if(!shared.length)cfg={...DEF,...LS.g('cfg',{})};render()}
+
+const row=r=>`<button class="row" data-ed="${esc(r.id)}"><i class="dot" style="background:var(--${r.t})"></i><span>${TN[r.t]}<small>${esc([r.h,r.tu,r.m,r.n].filter(Boolean).join(', ')||'Sem detalhes')}</small></span><b>${f(r.v)} ${U()}</b></button>`;
+const srt=a=>a.slice().sort((x,y)=>(y.ts||0)-(x.ts||0));
+const note=()=>(late?'<p class="note">Ainda sem ligação aos registos guardados. Continuo a tentar.</p>':'');
+
+function vReg(){const t=today(),a=all().filter(r=>r.d===t),s=sum(a),L=cfg.lim;
+ return`<div class="top"><div><h1>Registo de scrap</h1><p class="mut">${DL[dow(t)]}, ${sh(t)}</p></div><button class="b" id="gear">Definições</button></div>${note()}
+<div class="tiles">${T.map(([k,n])=>`<button class="tile" data-new="${k}" style="background:var(--${k})" ${mode==='wait'?'disabled':''}><b>${n}</b><span>Hoje ${f(sum(a.filter(r=>r.t===k)))} ${U()}</span></button>`).join('')}</div>
+<button class="p" id="fdia" style="width:100%;margin-top:10px" ${mode==='wait'?'disabled':''}>Fechar o dia, tudo de uma vez</button>
+<div class="day"><h2>Total de hoje</h2><span class="big">${f(s)} <small style="font-size:20px">${U()}</small></span></div>
+${L?`<div class="lim"><i style="width:${Math.min(100,s/L*100)}%;${s>L?'background:var(--bad)':''}"></i></div><p class="sm ${s>L?'over':'mut'}">${s>L?`Passou o limite em ${f(s-L)} ${U()}`:`Limite do dia: ${f(L)} ${U()}`}</p>`:''}
+${a.length?srt(a).map(row).join(''):'<p class="mut">Ainda não há registos hoje. Toca num tipo, ou fecha o dia com tudo junto.</p>'}`}
+
+function vSem(){const ws=weeks(),cur=mon(today());if(!week)week=wk(cur).length||!ws.length?cur:ws[0];
+ const a=wk(week),s=sum(a),pv=wk(add(week,-7)),ps=sum(pv),df=s-ps;
+ const days=DN.map((n,i)=>{const d=add(week,i),x=a.filter(r=>r.d===d);return{n,i,d,x,s:sum(x)}}).filter(z=>z.i<5||z.x.length);
+ const mx=Math.max(1,...days.map(z=>z.s)),ms={};a.forEach(r=>{if(r.m)ms[r.m]=(ms[r.m]||0)+r.v});const mm=Object.entries(ms).sort((x,y)=>y[1]-x[1]);
+ return`<div class="wk"><button data-w="-7" aria-label="Semana anterior">‹</button><div><h2>${span(week)}</h2><span class="mut sm">${week===cur?'Esta semana':''}</span></div><button data-w="7" aria-label="Semana seguinte" ${week>=cur?'disabled':''}>›</button></div>${note()}
+${a.some(r=>r.dc)?`<p class="note">A folha original não tinha datas, por isso esta semana é uma suposição. ${a.some(r=>r.dc&&r._l)||mode==='db'?'<br><button id="move" style="text-decoration:underline;padding:0;font-weight:700">Escolher a semana certa</button>':''}</p>`:''}
+<p class="big">${f(s)} <small style="font-size:20px">${U()}</small></p>
+<p class="mut">${!a.length?'Sem registos nesta semana.':pv.length?`${f(Math.abs(df))} ${U()} ${df>0?'a mais':'a menos'} do que na semana anterior`:'Sem semana anterior para comparar.'}</p>
+${a.length?`<div class="bars">${days.map(z=>`<button class="bar" data-day="${z.d}" aria-expanded="${open===z.d}" aria-label="${DL[z.i]}, ${f(z.s)} ${U()}"><span>${z.n}</span><span class="stk">${T.map(([k,n])=>{const v=sum(z.x.filter(r=>r.t===k));return v?`<i title="${n}: ${f(v)}" style="width:${v/mx*100}%;background:var(--${k})"></i>`:''}).join('')}</span><span>${f(z.s)}</span></button>${open===z.d?`<div style="padding:0 4px 12px">${srt(z.x).map(row).join('')||'<p class="mut">Sem registos.</p>'}</div>`:''}`).join('')}</div>
+<div class="key">${T.map(([k,n])=>`<span><i class="dot" style="background:var(--${k})"></i>${n}</span>`).join('')}</div><p class="mut sm" style="margin:6px 0 22px">Toca num dia para ver ou corrigir os registos.</p>
+<h2>Por tipo</h2><div class="kind">${T.map(([k,n])=>{const v=sum(a.filter(r=>r.t===k));return`<div><span><i class="dot" style="background:var(--${k})"></i>${n}</span><b>${f(v)}</b><span class="mut">${s?Math.round(v/s*100):0}% do total</span></div>`}).join('')}</div>
+<h2>Motivos</h2>${mm.length?mm.map(([m,v])=>`<div class="mot"><span>${esc(m)}</span><b>${f(Math.round(v*100)/100)}</b><i style="width:${v/mm[0][1]*100}%"></i></div>`).join(''):'<p class="mut">Nenhum registo desta semana tem motivo.</p>'}
+<div class="act"><button class="p" id="xls" ${dl?'':'hidden'}>Guardar em Excel</button><button class="b" id="copy">Copiar resumo</button></div>
+<details><summary>Ver em tabela</summary><table><tr><th>Dia</th>${T.map(t=>`<th>${t[1]}</th>`).join('')}<th>Total</th></tr>${days.map(z=>`<tr><td>${z.n}</td>${T.map(([k])=>`<td>${f(sum(z.x.filter(r=>r.t===k)))}</td>`).join('')}<td><b>${f(z.s)}</b></td></tr>`).join('')}<tr><td><b>Total</b></td>${T.map(([k])=>`<td><b>${f(sum(a.filter(r=>r.t===k)))}</b></td>`).join('')}<td><b>${f(s)}</b></td></tr></table></details>`:''}`}
+
+function vHis(){const w=weeks(),mx=Math.max(1,...w.map(x=>sum(wk(x))));
+ return`<div class="top"><h1>Histórico</h1></div>${note()}${w.length?`<p class="mut" style="margin-bottom:12px">Toca numa semana para a abrir.</p>`+w.map(x=>{const a=wk(x),s=sum(a);return`<button data-open="${x}" style="width:100%;text-align:left;padding:12px 0;border-bottom:1px solid var(--line)"><span style="display:flex;justify-content:space-between;margin-bottom:6px"><span>${span(x)}</span><b>${f(s)} ${U()}</b></span><span class="stk">${T.map(([k])=>`<i style="width:${sum(a.filter(r=>r.t===k))/mx*100}%;background:var(--${k})"></i>`).join('')}</span></button>`}).join('')+`<div class="key" style="margin-top:14px">${T.map(([k,n])=>`<span><i class="dot" style="background:var(--${k})"></i>${n}</span>`).join('')}</div>`:'<p class="mut">As semanas aparecem aqui assim que houver registos.</p>'}`}
+
+async function saveFile(name,blob){const file=new File([blob],name,{type:blob.type});
+ if(matchMedia('(pointer:coarse)').matches&&navigator.canShare?.({files:[file]})){try{await navigator.share({files:[file]});return}catch(e){if(e.name==='AbortError')return}}
+ const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000)}
+const dl={save:o=>saveFile(o.filename,o.data)};
+function render(){const y=scrollY;$('view').innerHTML={registar:vReg,semana:vSem,historico:vHis}[tab]();document.querySelectorAll('nav button').forEach(b=>b.dataset.go===tab?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));scrollTo(0,y)}
+function go(t){tab=t;history.replaceState(null,'','#'+t);render();scrollTo(0,0)}
+
+function draw(){$('typ').innerHTML=T.map(([k,n])=>`<button data-k="${k}" style="--c:var(--${k})" aria-pressed="${ed.t===k}">${n}</button>`).join('');
+ $('num').innerHTML=`${esc(ed.s||'0')} <small>${U()}</small>`;
+ const m=[...new Set([...cfg.mot,...(ed.m?[ed.m]:[])])];$('mot').innerHTML=m.map((x,i)=>`<button data-m="${i}" aria-pressed="${ed.m===x}">${esc(x)}</button>`).join('');ed.ml=m;
+ $('save').disabled=!(parseFloat(ed.s.replace(',','.'))>0)}
+const shift=()=>{const h=new Date().getHours();return h>=6&&h<14?'Manhã':h>=14&&h<22?'Tarde':'Noite'};
+function sheet(r,t){ed=r?{r,t:r.t,s:String(r.v).replace('.',','),m:r.m||'',fresh:true}:{t,s:'',m:''};
+ $('sh').textContent=r?'Corrigir registo':'Novo registo';$('del').hidden=!r;$('err').textContent='';$('more').open=!!r;
+ $('fd').value=r?r.d:'';$('fd').max=today();$('ft').value=r?r.tu||'':shift();$('fn').value=r?r.n||'':'';
+ if(!r)$('fd').value=today();ed.d0=$('fd').value;draw();if(!$('sheet').open)$('sheet').showModal();$('save').focus()}
+function key(k){if(ed.fresh&&k!=='⌫')ed.s='';ed.fresh=false;let s=ed.s;
+ if(k==='⌫')s=s.slice(0,-1);else if(k===','){if(!s.includes(','))s=(s||'0')+','}else if(!/,\d\d$/.test(s)&&s.replace(',','').length<6)s=s==='0'?k:s+k;ed.s=s;draw()}
+$('pad').innerHTML=['1','2','3','4','5','6','7','8','9',',','0','⌫'].map(k=>`<button data-p="${k}" ${k==='⌫'?'aria-label="Apagar algarismo"':''}>${k}</button>`).join('');
+let tm;function toast(t,undo){const e=$('toast');e.firstChild.textContent=t;e.lastChild.hidden=!undo;e.lastChild.onclick=async()=>{e.hidden=true;try{await undo()}catch{toast('Não deu para anular.')}};e.hidden=false;clearTimeout(tm);tm=setTimeout(()=>e.hidden=true,6000)}
+let busy=false;
+async function save(){const v=parseFloat(ed.s.replace(',','.'));if(!(v>0)||busy)return;const d0=$('fd').value||today(),n=new Date(),o=ed.r;
+ // meia-noite pode passar com a folha aberta: só usa a data do campo se foi mudada
+ const d=!o&&d0===ed.d0?iso(n):d0,r={id:o?o.id:n.getTime().toString(36)+Math.random().toString(36).slice(2,7),d,t:ed.t,v,m:ed.m,n:$('fn').value.trim(),tu:$('ft').value,h:o?o.h||'':d===iso(n)?p2(n.getHours())+':'+p2(n.getMinutes()):'',ts:o?o.ts||0:+n};
+ if(o?._l)r._l=1;if(o?.dc&&o.d===d)r.dc=true;busy=true;$('save').disabled=true;
+ try{await put(r);$('sheet').close();toast(`${TN[r.t]}: ${f(v)} ${cfg.un} ${o?'corrigido':'guardado'}`,()=>o?put(o):rem(mode==='local'?{...r,_l:1}:r))}catch{$('err').textContent='Não ficou guardado. O navegador pode estar em modo privado ou sem espaço.'}
+ busy=false;$('save').disabled=false}
+
+$('sheet').onclick=e=>{const b=e.target.closest('button');if(e.target===$('sheet'))return $('sheet').close();if(!b)return;const x=b.dataset;if(x.p)key(x.p);else if(x.k){ed.t=x.k;draw()}else if(x.m){const m=ed.ml[x.m];ed.m=ed.m===m?'':m;const l=$('mot').scrollLeft;draw();$('mot').scrollLeft=l}};
+$('sheet').onkeydown=e=>{if(e.target.matches('input,select'))return;if(/^\d$/.test(e.key))key(e.key);else if(e.key===','||e.key==='.')key(',');else if(e.key==='Backspace')key('⌫')};
+$('close').onclick=()=>$('sheet').close();$('save').onclick=save;
+$('del').onclick=async()=>{const r=ed.r;if(busy)return;busy=true;try{await rem(r);$('sheet').close();toast('Registo apagado',()=>put(r))}catch{$('err').textContent='Não deu para apagar. Tenta outra vez.'}busy=false};
+// Fechar o dia: um ou mais pesos por tipo, guardados de uma vez
+let dv=null;const num=x=>/^\d{1,4}([.,]\d{1,2})?$/.test(x.trim())?parseFloat(x.replace(',','.')):NaN;
+const newId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+function dnote(){const d=$('dd').value;T.forEach(([k])=>{const v=sum(all().filter(r=>r.d===d&&r.t===k));$('dn-'+k).textContent=v?`Já registado: ${f(v)} ${cfg.un}. O que escreveres soma-se.`:''})}
+function dtot(){const a=T.flatMap(([k])=>dv[k].map(x=>num(x.s))).filter(v=>v>0);$('dsum').textContent=f(sum(a.map(v=>({v}))))+' '+cfg.un;$('dsave').disabled=busy||!a.length}
+function ddraw(){$('dls').innerHTML=T.map(([k,n])=>`<div class="dl"><i class="dot" style="background:var(--${k})"></i><div>${n}</div><div class="in">${dv[k].map((x,i)=>`<input id="dv-${k}-${i}" data-k="${k}" data-i="${i}" inputmode="decimal" autocomplete="off" maxlength="7" placeholder="0,0" aria-label="${n}, peso ${i+1}" value="${esc(x.s)}">`).join('')}<small id="dn-${k}"></small></div><button data-add="${k}" aria-label="Juntar outro peso em ${n}">+</button></div>`).join('');dnote();dtot()}
+function dopen(o){dv=o?.dv||Object.fromEntries(T.map(([k])=>[k,[{s:'',id:newId()}]]));$('dd').max=today();$('dd').value=o?.d||today();$('dt').value=o?.tu??shift();$('derr').textContent='';ddraw();if(!$('dia').open)$('dia').showModal();if(!o)$('dv-rolo-0').focus()}
+$('dls').oninput=e=>{const x=e.target.dataset;dv[x.k][x.i].s=e.target.value;e.target.removeAttribute('aria-invalid');$('derr').textContent='';dtot()};
+$('dls').onclick=e=>{const k=e.target.closest('button')?.dataset.add;if(!k)return;const l=dv[k];if(l.at(-1).s.trim()&&l.length<12){l.push({s:'',id:newId()});ddraw()}$(`dv-${k}-${l.length-1}`).focus()};
+$('dls').onkeydown=e=>{if(e.key!=='Enter')return;const a=[...$('dls').querySelectorAll('input')],n=a[a.indexOf(e.target)+1];(n||$('dsave')).focus()};
+$('dd').onchange=dnote;$('dclose').onclick=()=>$('dia').close();
+$('dsave').onclick=async()=>{if(busy)return;let bad=null;const L=[],n=new Date(),d=$('dd').value||today();
+ T.forEach(([k])=>dv[k].forEach((x,i)=>{if(!x.s.trim())return;const v=num(x.s);if(isNaN(v)){const e=$(`dv-${k}-${i}`);e.setAttribute('aria-invalid','true');bad??=e}else if(v>0)L.push({id:x.id,d,t:k,v,m:'',n:'',tu:$('dt').value,h:d===iso(n)?p2(n.getHours())+':'+p2(n.getMinutes()):'',ts:+n+L.length})}));
+ if(bad){$('derr').textContent='Há um peso mal escrito. Usa só números, por exemplo 12,5.';return bad.focus()}
+ if(!L.length)return;busy=true;$('dsave').disabled=true;
+ try{for(const r of L)await put(r);$('dia').close();toast(`Dia guardado: ${f(sum(L))} ${cfg.un}`,async()=>{for(const r of L)await rem(mode==='local'?{...r,_l:1}:r)})}
+ catch{$('derr').textContent='Não ficou tudo guardado. O navegador pode estar em modo privado ou sem espaço.'}
+ busy=false;dtot()};
+$('cclose').onclick=()=>$('cfg').close();$('mclose').onclick=()=>$('mv').close();
+$('csave').onclick=async()=>{const c={un:$('cu').value.trim()||'kg',lim:Math.max(0,parseFloat($('cl').value.replace(',','.'))||0),mot:[...new Set($('cm').value.split('\n').map(s=>s.trim()).filter(Boolean))].slice(0,30)};
+ try{if(mode==='db')await db.doc('config/geral').set(c);else if(!LS.s('cfg',c))throw 0;cfg=c;$('cfg').close();render()}catch{$('cerr').textContent='Não ficou guardado. Tenta outra vez.'}};
+$('msave').onclick=async()=>{const v=$('md').value;if(!v)return;const w=mon(v);$('msave').disabled=true;
+ try{for(const r of wk(week).filter(r=>r.dc)){const{dc,...o}=r;await put({...o,d:add(w,dow(r.d))})}week=w;$('mv').close();render();toast('Semana mudada')}catch{$('merr').textContent='Não mudou tudo. Toca outra vez em Mudar.'}$('msave').disabled=false};
+
+function xls(){const a=wk(week),X=window.XLSX;if(!X)return toast('O Excel ainda está a carregar. Tenta outra vez.');
+ const ds=DL.map((n,i)=>({n,d:add(week,i)})).filter((z,i)=>i<5||a.some(r=>r.d===z.d)),e=ds.length+1;
+ const s1=X.utils.aoa_to_sheet([['Dia','Data',...T.map(t=>t[1]),'Total'],...ds.map(z=>[z.n,z.d,...T.map(([k])=>sum(a.filter(r=>r.d===z.d&&r.t===k)))])]);
+ ds.forEach((z,i)=>s1['G'+(i+2)]={t:'n',f:`SUM(C${i+2}:F${i+2})`,v:sum(a.filter(r=>r.d===z.d))});s1['A'+(e+1)]={t:'s',v:'Total'};
+ ['C','D','E','F','G'].forEach((c,i)=>s1[c+(e+1)]={t:'n',f:`SUM(${c}2:${c}${e})`,v:i<4?sum(a.filter(r=>r.t===T[i][0])):sum(a)});
+ s1['!ref']='A1:G'+(e+1);s1['!cols']=[12,12,10,10,10,10,10].map(wch=>({wch}));
+ const s2=X.utils.aoa_to_sheet([['Data','Hora','Tipo','Peso ('+cfg.un+')','Turno','Motivo','Nota'],...a.slice().sort((x,y)=>x.d<y.d?-1:x.d>y.d?1:(x.ts||0)-(y.ts||0)).map(r=>[r.d,r.h||'',TN[r.t],r.v,r.tu||'',r.m||'',r.n||''])]);s2['!cols']=[12,8,10,10,10,20,30].map(wch=>({wch}));
+ const b=X.utils.book_new();X.utils.book_append_sheet(b,s1,'Semana');X.utils.book_append_sheet(b,s2,'Registos');
+ return new Blob([X.write(b,{type:'array',bookType:'xlsx'})],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'})}
+
+$('view').onclick=async e=>{const b=e.target.closest('button');if(!b)return;const x=b.dataset;
+ if(x.new)sheet(null,x.new);else if(b.id==='fdia')dopen();else if(x.ed){const r=all().find(r=>r.id===x.ed);if(!r)return;if(mode==='local'&&!r._l)return toast('Só o dono da app pode corrigir este registo.');sheet(r)}
+ else if(x.w){week=add(week,+x.w);open=null;render()}else if(x.day){open=open===x.day?null:x.day;render()}else if(x.open){week=x.open;open=null;go('semana')}
+ else if(b.id==='gear'){$('cu').value=cfg.un;$('cl').value=cfg.lim?String(cfg.lim).replace('.',','):'';$('cm').value=cfg.mot.join('\n');$('cerr').textContent='';$('cfg').showModal()}
+ else if(b.id==='move'){$('md').value=week;$('md').max=today();$('merr').textContent='';$('mv').showModal()}
+ else if(b.id==='copy'){const a=wk(week),t=[`Scrap ${span(week)}: ${f(sum(a))} ${cfg.un}`,...T.map(([k,n])=>`${n}: ${f(sum(a.filter(r=>r.t===k)))}`),'',...DL.map((n,i)=>[n,a.filter(r=>r.d===add(week,i))]).filter(z=>z[1].length).map(z=>`${z[0]}: ${f(sum(z[1]))}`)].join('\n');try{await navigator.clipboard.writeText(t);toast('Resumo copiado. Cola-o numa mensagem.')}catch{toast('Não deu para copiar.')}}
+ else if(b.id==='xls'){const d=xls();if(d)try{await dl.save({filename:`scrap_${week}.xlsx`,data:d})}catch{toast('O Excel não foi guardado.')}}};
+document.querySelector('nav').onclick=e=>{const g=e.target.closest('button')?.dataset.go;if(g)go(g)};
+const hash=()=>{const h=location.hash.slice(1);if(['registar','semana','historico'].includes(h))tab=h};
+addEventListener('hashchange',()=>{hash();render()});
+let day=today();setInterval(()=>{if(day!==today()){day=today();render()}},30000);
+
+$('bk').onclick=()=>saveFile('scrap_copia_'+today()+'.json',new Blob([JSON.stringify({app:'scrap',cfg,registos:local})],{type:'application/json'}));
+$('rs').onclick=()=>$('rf').click();
+$('rf').onchange=async e=>{const file=e.target.files[0];e.target.value='';if(!file)return;
+ try{const o=JSON.parse(await file.text());if(o.app!=='scrap'||!Array.isArray(o.registos))throw 0;
+  const m=new Map(local.map(r=>[r.id,r]));let n=0;for(const r of o.registos)if(ok(r)&&r.id&&!m.has(String(r.id))){m.set(String(r.id),{...r,id:String(r.id),_l:1});n++}
+  const l=[...m.values()];if(!LS.s('reg',l))throw 0;local=l;$('cfg').close();render();toast(n===1?'1 registo reposto':n+' registos repostos')}catch{$('cerr').textContent='Este ficheiro não é uma cópia desta app.'}};
+hash();goLocal();
+navigator.storage?.persist?.().catch(()=>{});
+addEventListener('storage',e=>{if(e.key==='scrap.reg')goLocal()});
+if('serviceWorker'in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+</script>
+</body>
+</html>
