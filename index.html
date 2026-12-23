@@ -164,13 +164,15 @@ const row=r=>`<button class="row" data-ed="${esc(r.id)}"><i class="dot" style="b
 const srt=a=>a.slice().sort((x,y)=>(y.ts||0)-(x.ts||0));
 const note=()=>(late?'<p class="note">Ainda sem ligação aos registos guardados. Continuo a tentar.</p>':'');
 
+function ult(){const w=weeks().find(x=>wk(x).some(r=>r.d<today()));if(!w)return'';
+ return`<button class="b" data-open="${w}" style="width:100%;margin-top:16px;padding:14px 16px;display:flex;justify-content:space-between;align-items:center;gap:12px;text-align:left"><span>${w===mon(today())?'Esta semana':'Última semana'}<small style="display:block;color:var(--mut);font-size:14px">${span(w)}, toca para ver</small></span><b style="font-size:22px">${f(sum(wk(w)))} ${U()}</b></button>`}
 function vReg(){const t=today(),a=all().filter(r=>r.d===t),s=sum(a),L=cfg.lim;
  return`<div class="top"><div><h1>Registo de scrap</h1><p class="mut">${DL[dow(t)]}, ${sh(t)}</p></div><button class="b" id="gear">Definições</button></div>${note()}
 <div class="tiles">${T.map(([k,n])=>`<button class="tile" data-new="${k}" style="background:var(--${k})" ${mode==='wait'?'disabled':''}><b>${n}</b><span>Hoje ${f(sum(a.filter(r=>r.t===k)))} ${U()}</span></button>`).join('')}</div>
 <button class="p" id="fdia" style="width:100%;margin-top:10px" ${mode==='wait'?'disabled':''}>Fechar o dia, tudo de uma vez</button>
 <div class="day"><h2>Total de hoje</h2><span class="big">${f(s)} <small style="font-size:20px">${U()}</small></span></div>
 ${L?`<div class="lim"><i style="width:${Math.min(100,s/L*100)}%;${s>L?'background:var(--bad)':''}"></i></div><p class="sm ${s>L?'over':'mut'}">${s>L?`Passou o limite em ${f(s-L)} ${U()}`:`Limite do dia: ${f(L)} ${U()}`}</p>`:''}
-${a.length?srt(a).map(row).join(''):'<p class="mut">Ainda não há registos hoje. Toca num tipo, ou fecha o dia com tudo junto.</p>'}`}
+${a.length?srt(a).map(row).join(''):'<p class="mut">Ainda não há registos hoje. Toca num tipo, ou fecha o dia com tudo junto.</p>'}${ult()}`}
 
 function vSem(){const ws=weeks(),cur=mon(today());if(!week)week=wk(cur).length||!ws.length?cur:ws[0];
  const a=wk(week),s=sum(a),pv=wk(add(week,-7)),ps=sum(pv),df=s-ps;
