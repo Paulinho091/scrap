@@ -195,7 +195,7 @@ async function saveFile(name,blob){const file=new File([blob],name,{type:blob.ty
  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000)}
 const dl={save:o=>saveFile(o.filename,o.data)};
 function render(){const y=scrollY;$('view').innerHTML={registar:vReg,semana:vSem,historico:vHis}[tab]();document.querySelectorAll('nav button').forEach(b=>b.dataset.go===tab?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));scrollTo(0,y)}
-function go(t){tab=t;history.replaceState(null,'','#'+t);render();scrollTo(0,0)}
+function go(t){tab=t;if(!location.hash.startsWith('#s'))history.replaceState(null,'','#'+t);render();scrollTo(0,0)}
 
 function draw(){$('typ').innerHTML=T.map(([k,n])=>`<button data-k="${k}" style="--c:var(--${k})" aria-pressed="${ed.t===k}">${n}</button>`).join('');
  $('num').innerHTML=`${esc(ed.s||'0')} <small>${U()}</small>`;
@@ -265,7 +265,7 @@ $('view').onclick=async e=>{const b=e.target.closest('button');if(!b)return;cons
  else if(b.id==='xls'){const d=xls();if(d)try{await dl.save({filename:`scrap_${week}.xlsx`,data:d})}catch{toast('O Excel não foi guardado.')}}};
 document.querySelector('nav').onclick=e=>{const g=e.target.closest('button')?.dataset.go;if(g)go(g)};
 const hash=()=>{const h=location.hash.slice(1);if(['registar','semana','historico'].includes(h))tab=h};
-addEventListener('hashchange',()=>{hash();render()});
+addEventListener('hashchange',()=>{hash();if(!semLink())render()});
 let day=today();setInterval(()=>{if(day!==today()){day=today();render()}},30000);
 
 $('bk').onclick=()=>saveFile('scrap_copia_'+today()+'.json',new Blob([JSON.stringify({app:'scrap',cfg,registos:local})],{type:'application/json'}));
@@ -274,7 +274,15 @@ $('rf').onchange=async e=>{const file=e.target.files[0];e.target.value='';if(!fi
  try{const o=JSON.parse(await file.text());if(o.app!=='scrap'||!Array.isArray(o.registos))throw 0;
   const m=new Map(local.map(r=>[r.id,r]));let n=0;for(const r of o.registos)if(ok(r)&&r.id&&!m.has(String(r.id))){m.set(String(r.id),{...r,id:String(r.id),_l:1});n++}
   const l=[...m.values()];if(!LS.s('reg',l))throw 0;local=l;$('cfg').close();render();toast(n===1?'1 registo reposto':n+' registos repostos')}catch{$('cerr').textContent='Este ficheiro não é uma cópia desta app.'}};
-hash();goLocal();
+// Um link pode trazer uma semana: #s2026-12-14_r10.4a19_... (um grupo por dia, r/a/l/o = tipo). Só entra uma vez.
+function semLink(){const m=/^#s(\d{4}-\d\d-\d\d)_([ralo\d._]+)$/.exec(location.hash);if(!m)return false;
+ if(/iPhone|iPad/.test(navigator.userAgent))document.querySelector('link[rel=manifest]')?.remove(); // o ícone fica com este link
+ const im=LS.g('imp',[]);if(im.includes(m[0]))return false;
+ const K={r:'rolo',a:'angulo',l:'largura',o:'outros'},w=m[1],L=[];
+ m[2].split('_').forEach((x,i)=>{for(const[,k,v]of x.matchAll(/([ralo])(\d+(?:\.\d+)?)/g))L.push({id:'l'+w+'-'+L.length,d:add(w,i),t:K[k],v:+v,m:'',n:'',tu:'',h:'',ts:L.length+1,_l:1})});
+ const novo=L.filter(r=>ok(r)&&!local.some(x=>x.id===r.id));if(!novo.length||!LS.s('reg',local.concat(novo)))return false;
+ local=local.concat(novo);LS.s('imp',im.concat(m[0]));tab='semana';week=mon(w);open=null;render();toast('Semana de '+span(week)+' adicionada');return true}
+hash();goLocal();semLink();
 navigator.storage?.persist?.().catch(()=>{});
 addEventListener('storage',e=>{if(e.key==='scrap.reg')goLocal()});
 if('serviceWorker'in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
