@@ -140,8 +140,12 @@ dialog::backdrop{background:#000a}
 <div class="top" style="margin:0"><h2>Turnos</h2><button class="b" id="tclose">Fechar</button></div>
 <p class="mut sm">Mudam sozinhos à segunda-feira: manhã, tarde, noite. Toca numa semana se for diferente.</p>
 <div id="tl"></div>
-<a class="b" id="ics" hidden style="display:block;text-align:center;margin:16px 0 8px;color:inherit;text-decoration:none">Pôr lembretes no calendário</a>
-<p class="mut sm" id="icst" hidden>O calendário do telemóvel toca 1 hora antes do fim de cada turno, de segunda a sexta, e acompanha a rotação. Não sabe das férias nem das trocas de uma semana. Se mudares a rotação, apaga os lembretes antigos e põe-nos outra vez.</p>
+<div id="avs" hidden><h2 style="margin-top:22px">Avisos</h2><p class="mut sm">Quanto tempo antes do fim do turno.</p>
+<div class="two"><label class="f">1.º aviso<select id="a1"></select></label><label class="f">2.º aviso<select id="a2"></select></label></div>
+<p class="sm" id="ah"></p>
+<a class="b" id="ics" style="display:block;text-align:center;margin:14px 0 8px;color:inherit;text-decoration:none">Pôr avisos no calendário</a>
+<p class="over sm" id="avm" hidden>Mudaste os avisos. Apaga os antigos do calendário e toca no botão para pôr os novos.</p>
+<p class="mut sm">O calendário do telemóvel toca de segunda a sexta, mesmo com a app fechada, e acompanha a rotação. Não sabe das férias nem das trocas de uma semana.</p></div>
 </dialog>
 
 <dialog id="cfg" aria-label="Definições">
@@ -175,7 +179,7 @@ const dow=s=>(dt(s).getDay()+6)%7,mon=s=>add(s,-dow(s)),today=()=>iso(new Date()
 const sh=s=>dt(s).toLocaleDateString('pt-PT',{day:'numeric',month:'short'}).replace('.','').replace(' de ',' ');
 const span=w=>sh(w)+' a '+sh(add(w,6));
 const sum=a=>Math.round(a.reduce((x,r)=>x+r.v,0)*100)/100;
-const DEF={un:'kg',lim:0,tr:null,ex:{},mot:['Troca de rolo','Emenda','Medida errada','Material colado','Afinação','Avaria']};
+const DEF={un:'kg',lim:0,tr:null,ex:{},av:[60],mot:['Troca de rolo','Emenda','Medida errada','Material colado','Afinação','Avaria']};
 let shared=[],local=[],cfg={...DEF},mode='wait',db=null,tab='registar',week=null,open=null,ed=null,late=false,last={};
 const LS={g:(k,d)=>{try{return JSON.parse(localStorage.getItem('scrap.'+k))??d}catch{return d}},s:(k,v)=>{try{localStorage.setItem('scrap.'+k,JSON.stringify(v));return true}catch{return false}}};
 const all=()=>[...shared,...local];
@@ -201,7 +205,9 @@ const roda=w=>{const a=cfg.tr;if(!a?.length)return null;const x=a.filter(z=>z.w<
 const tsem=w=>cfg.ex?.[w]??roda(w);
 const tnome=t=>t==='F'?'Férias':t===null?'':TU[t][0];
 const mins=()=>{const t=tsem(mon(today()));if(t===null||t==='F')return null;const n=new Date();return(TU[t][2]*60-n.getHours()*60-n.getMinutes()+1440)%1440};
-const urg=()=>{const m=mins();return m!==null&&m<=60&&falta(all()).length>0};
+const AV=[[120,'2 horas'],[90,'1 hora e meia'],[60,'1 hora'],[45,'45 minutos'],[30,'30 minutos'],[15,'15 minutos'],[10,'10 minutos'],[5,'5 minutos']];
+const avs=()=>{const a=Array.isArray(cfg.av)?cfg.av.filter(x=>AV.some(z=>z[0]===x)):[];return a.length?a:[60]};
+const urg=()=>{const m=mins();return m!==null&&m<=Math.max(...avs())&&falta(all()).length>0};
 function aviso(){const p=falta(all()),t=today();if(!p.length)return all().some(r=>r.d===t&&r.pc)?'<button class="pcb ok" data-pc="1"><span>✓ Tudo passado para o computador</span></button>':'';
  const u=urg(),old=p.some(r=>r.d<t);
  return`<button class="pcb${u?' urg':''}" data-pc="1"><span>${u?`O turno acaba ${['às 16h','à meia-noite','às 8h'][tsem(mon(t))]}. Falta passar para o computador`:'Falta passar para o computador'}<small>${p.length===1?'1 peso':p.length+' pesos'}${old?', alguns de dias anteriores':''}. Toca para pôr o visto</small></span><b>${f(sum(p))} ${U()}</b></button>`}
@@ -300,13 +306,20 @@ function cfgSet(o){const c={...cfg,...o};if(!LS.s('cfg',c)){toast('Não ficou gu
 let tw=null,ts=null;
 function tdraw(){const w0=mon(today());$('tl').innerHTML=Array.from({length:8},(_,i)=>add(w0,i*7)).map((w,i)=>{const t=tsem(w),r=roda(w),mud=cfg.ex?.[w]!==undefined&&t!==r;
  return`<div class="ws"><button data-w="${w}" aria-expanded="${tw===w}"><span>${i===0?'Esta semana':i===1?'Próxima semana':span(w)}<small>${i<2?span(w)+(mud?', alterada':''):mud?'Alterada':''}</small></span><b>${t===null?'Escolher':tnome(t)}</b></button>`+(tw!==w?'':`<div class="t3 t4">${[0,1,2,'F'].map(k=>`<button data-k="${k}" aria-pressed="${ts===k}">${k==='F'?'Férias':TU[k][0]}</button>`).join('')}</div><div class="act" style="margin:10px 0 14px">${cfg.tr?'<button class="b" data-ap="1">Só nesta semana</button>':''}${ts==='F'?'':'<button class="p" data-ap="2">Nesta e nas seguintes</button>'}</div>`)+'</div>'}).join('');
- $('icst').hidden=$('ics').hidden=!cfg.tr;if(cfg.tr)$('ics').href=`lembretes/turnos-${(((roda(w0)-wd(w0,'2026-12-28'))%3)+3)%3}.ics`}
+ $('avs').hidden=!cfg.tr;if(!cfg.tr)return;
+ const a=avs(),mx=Math.max(...a),mn=a.length>1?Math.min(...a):0,op=(l,v)=>l.map(([k,n])=>`<option value="${k}"${k===v?' selected':''}>${n}</option>`).join('');
+ $('a1').innerHTML=op(AV,mx);$('a2').innerHTML=op([[0,'Sem 2.º aviso'],...AV.filter(z=>z[0]<mx)],mn);
+ const hr=(e,l)=>{const m=(e*60-l+1440)%1440;return Math.floor(m/60)+'h'+(m%60?p2(m%60):'')};
+ $('ah').innerHTML=TU.map(x=>`${x[0]}: <b>${[mx,mn].filter(Boolean).map(l=>hr(x[2],l)).join(' e ')}</b>`).join('<br>');
+ const ph=(((roda(w0)-wd(w0,'2026-12-28'))%3)+3)%3,k=`${ph}-${mx}${mn?'-'+mn:''}`;$('ics').href=`lembretes/turnos-${k}.ics`;$('ics').dataset.k=k;$('avm').hidden=!cfg.cal||cfg.cal===k}
 function topen(){tw=cfg.tr?null:mon(today());ts=tw?tsem(tw)??0:null;tdraw();if(!$('tud').open)$('tud').showModal()}
 $('tl').onclick=e=>{const b=e.target.closest('button');if(!b)return;const x=b.dataset;
  if(x.w){tw=tw===x.w?null:x.w;ts=tw?tsem(tw)??0:null}else if(x.k)ts=x.k==='F'?'F':+x.k;
  else if(x.ap){const ex={...cfg.ex};delete ex[tw];let tr=cfg.tr||[];if(x.ap==='1'){if(ts!==roda(tw))ex[tw]=ts}else{tr=tr.filter(z=>z.w<tw).concat({w:tw,t:ts});for(const k in ex)if(k>tw&&ex[k]!=='F')delete ex[k]}
   if(!cfgSet({tr,ex}))return;tw=null}
  tdraw()};
+const avset=()=>{const x=+$('a1').value,y=+$('a2').value;cfgSet({av:y&&y<x?[x,y]:[x]});tdraw()};
+$('a1').onchange=$('a2').onchange=avset;$('ics').onclick=()=>{const k=$('ics').dataset.k;setTimeout(()=>{cfgSet({cal:k});tdraw()},800)};
 $('tclose').onclick=()=>$('tud').close();$('tgo').onclick=()=>{$('cfg').close();topen()};
 $('csave').onclick=async()=>{const c={...cfg,un:$('cu').value.trim()||'kg',lim:Math.max(0,parseFloat($('cl').value.replace(',','.'))||0),mot:[...new Set($('cm').value.split('\n').map(s=>s.trim()).filter(Boolean))].slice(0,30)};
  try{if(mode==='db')await db.doc('config/geral').set(c);else if(!LS.s('cfg',c))throw 0;cfg=c;$('cfg').close();render()}catch{$('cerr').textContent='Não ficou guardado. Tenta outra vez.'}};
