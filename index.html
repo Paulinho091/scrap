@@ -153,19 +153,14 @@ dialog::backdrop{background:#000a}
 <div class="two"><label class="f">Primeiro dia<input type="date" id="f1"></label><label class="f">Último dia<input type="date" id="f2"></label></div>
 <p id="ferr" class="over" role="alert"></p>
 <button class="p" id="fadd" style="width:100%">Marcar férias</button>
-<p class="mut sm" style="margin-top:12px">Se puseste avisos no calendário do telemóvel, esses continuam a tocar nas férias.</p>
 </dialog>
 
 <dialog id="avd" aria-label="Avisos">
 <div class="top" style="margin:0 0 6px"><h2>Avisos</h2><button class="b" id="aclose" data-volta="avd">Fechar</button></div>
 <p class="mut sm">Quanto tempo antes do fim do turno.</p>
 <div class="two"><label class="f">1.º aviso<select id="a1"></select></label><label class="f">2.º aviso<select id="a2"></select></label></div>
-<div id="ah" class="hz"></div>
+<p id="ah" style="margin:4px 0 0"></p>
 <div id="nt"></div>
-<details id="cald"><summary>Preferes o calendário do telemóvel?</summary>
-<p class="mut sm">Toca de segunda a sexta, mesmo que já tenhas passado tudo ou estejas de férias.</p>
-<a class="b" id="ics" style="display:block;text-align:center;margin:10px 0;color:inherit;text-decoration:none">Pôr no calendário</a>
-<p class="over sm" id="avm" hidden>Mudaste os avisos. Apaga os antigos do calendário e põe os novos.</p></details>
 </dialog>
 
 <style>
@@ -366,8 +361,7 @@ function adraw(){const w0=mon(today());
  const a=avs(),mx=Math.max(...a),mn=a.length>1?Math.min(...a):0,op=(l,v)=>l.map(([k,n])=>`<option value="${k}"${k===v?' selected':''}>${n}</option>`).join('');
  $('a1').innerHTML=op(AV,mx);$('a2').innerHTML=op([[0,'Sem 2.º aviso'],...AV.filter(z=>z[0]<mx)],mn);
  const hr=(e,l)=>{const m=(e*60-l+1440)%1440;return Math.floor(m/60)+'h'+(m%60?p2(m%60):'')};
- $('ah').innerHTML=TU.map(x=>`<div><span>${x[0]}</span><b>${[mx,mn].filter(Boolean).map(l=>hr(x[2],l)).join(' e ')}</b></div>`).join('');
- const ph=(((roda(w0)-wd(w0,'2026-12-28'))%3)+3)%3,k=`${ph}-${mx}${mn?'-'+mn:''}`;$('ics').href=`lembretes/turnos-${k}.ics`;$('ics').dataset.k=k;$('avm').hidden=!cfg.cal||cfg.cal===k;ndraw()}
+ const t=tsem(w0);$('ah').innerHTML=t===null||t==='F'?'':`Esta semana: <b>${[mx,mn].filter(Boolean).map(l=>hr(TU[t][2],l)).join(' e ')}</b>`;ndraw()}
 function topen(){tw=cfg.tr?null:mon(today());ts=tw?tsem(tw)??0:null;tdraw();abre('tud')}
 $('tl').onclick=e=>{const b=e.target.closest('button');if(!b)return;const x=b.dataset;
  if(x.w){tw=tw===x.w?null:x.w;ts=tw?tsem(tw)??0:null}else if(x.k)ts=x.k==='F'?'F':+x.k;
@@ -375,7 +369,7 @@ $('tl').onclick=e=>{const b=e.target.closest('button');if(!b)return;const x=b.da
   if(!cfgSet({tr,ex}))return;tw=null}
  tdraw()};
 const avset=()=>{const x=+$('a1').value,y=+$('a2').value;cfgSet({av:y&&y<x?[x,y]:[x]});adraw()};
-$('a1').onchange=$('a2').onchange=avset;$('ics').onclick=()=>{const k=$('ics').dataset.k;setTimeout(()=>{cfgSet({cal:k});adraw()},800)};
+$('a1').onchange=$('a2').onchange=avset;
 // Definicoes: cada linha abre a sua folha; ao fechar volta a lista se veio de la
 let deCfg=false;const abre=id=>{if($('cfg').open){deCfg=true;$('cfg').close()}else deCfg=false;const b=document.querySelector(`[data-volta="${id}"]`);b.textContent=deCfg?'Voltar':'Fechar';$(id).showModal()};
 document.querySelectorAll('[data-volta]').forEach(b=>b.onclick=()=>{$(b.dataset.volta).close();if(deCfg){deCfg=false;copen()}});
@@ -446,9 +440,9 @@ function ndraw(){const e=er=>er?`<p class="over sm" role="alert">${esc(er)}</p>`
  if(IOS&&!ICO())h=`<b>Para receberes notificações, põe a app no ecrã principal:</b><ol>${local.length?'<li>Se quiseres levar os registos que já tens: Definições, Cópia de segurança, <b>Guardar cópia</b>.</li>':''}<li>No Safari, toca em Partilhar e em <b>Adicionar ao ecrã principal</b>.</li><li>Abre a app pelo ícone novo${local.length?', faz <b>Repor cópia</b>':', escolhe o turno'} e volta a esta página.</li></ol><p class="mut sm">A partir daí, usa sempre o ícone.</p>`;
  else if(!podeN())h='<p class="mut">Este navegador não dá para receber notificações.</p>';
  else if(Notification.permission==='denied')h='<p class="over">As notificações estão bloqueadas. Liga-as nas definições do telemóvel, em Notificações, na app Scrap.</p>';
- else if(!nst)h=`<button class="p" data-n="on" style="width:100%" ${nbusy?'disabled':''}>${nbusy?'A ativar…':'Ativar notificações'}</button><p class="mut sm" style="margin-top:8px">Só toca se faltar passar alguma coisa. Nas férias e ao fim de semana não toca.</p>`+e(nerr);
- else h=`<div class="ntl"><span>✓ Notificações ativas</span><button data-n="off">Desligar</button></div><button class="b" data-n="teste" style="width:100%">Enviar uma de teste</button>`+(cfg.cal?'<p class="mut sm" style="margin-top:8px">Se puseste avisos no calendário, apaga-os para não tocar a dobrar.</p>':'')+e(nerr);
- $('nt').innerHTML=h;$('cald').hidden=!!nst}
+ else if(!nst)h=`<button class="p" data-n="on" style="width:100%" ${nbusy?'disabled':''}>${nbusy?'A ativar…':'Ativar notificações'}</button>`+e(nerr);
+ else h=`<div class="ntl"><span>✓ Notificações ativas</span><button data-n="off">Desligar</button></div><button class="b" data-n="teste" style="width:100%">Enviar uma de teste</button>`+e(nerr);
+ $('nt').innerHTML=h}
 $('nt').onclick=async ev=>{const k=ev.target.closest('button')?.dataset.n;if(!k||nbusy)return;nerr='';
  if(k==='on'){nbusy=true;ndraw();let sb=null;try{const p=await Notification.requestPermission();if(p!=='granted')throw{m:'Sem a tua autorização, as notificações não chegam.'};
    const reg=await navigator.serviceWorker.ready;sb=await reg.pushManager.getSubscription()||await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:Uint8Array.from(atob(VAP.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0))});
