@@ -95,7 +95,7 @@ dialog::backdrop{background:#000a}
 #toast button{text-decoration:underline;padding:0 12px}
 </style>
 <dialog id="sheet" aria-label="Registar peso">
-<div class="top" style="margin:0"><h2 id="sh">Novo registo</h2><button class="b" id="close">Fechar</button></div>
+<div class="top" style="margin:0"><h2 id="sh">Novo registo</h2><button class="b" id="close">Cancelar</button></div>
 <div class="typ" id="typ"></div>
 <div id="num" aria-live="polite"></div>
 <div class="pad" id="pad"></div>
@@ -108,19 +108,20 @@ dialog::backdrop{background:#000a}
 </dialog>
 
 <style>
+#dsave{width:100%;position:sticky;bottom:0;box-shadow:0 0 0 12px var(--bg)}#dsave:disabled{opacity:1;color:var(--mut);background:var(--soft)}
 .dl{display:grid;grid-template-columns:14px 74px minmax(0,1fr) 48px;gap:10px;align-items:start;padding:10px 0;border-bottom:1px solid var(--line)}
 .dl .dot{margin-top:17px}.dl>div:nth-child(2){padding-top:11px;font-weight:700}.dl .in{display:grid;gap:8px}
 .dl input{width:100%;height:48px;font-size:22px;font-weight:600;text-align:right;padding:0 12px;border:1px solid var(--line);border-radius:12px;background:var(--bg)}.dl input[aria-invalid=true]{border:2px solid var(--bad)}
 .dl button{height:48px;font-size:24px;background:var(--soft);border-radius:12px}.dl small{color:var(--mut);font-size:14px;text-align:right}
 </style>
 <dialog id="dia" aria-label="Fechar o dia">
-<div class="top" style="margin:0"><h2>Fechar o dia</h2><button class="b" id="dclose">Fechar</button></div>
+<div class="top" style="margin:0"><h2>Fechar o dia</h2><button class="b" id="dclose">Cancelar</button></div>
 <div class="two"><label class="f">Data<input type="date" id="dd"></label><label class="f">Turno<select id="dt"><option value="">Sem turno</option><option>Manhã</option><option>Tarde</option><option>Noite</option></select></label></div>
 <div id="dls"></div>
-<p class="mut sm" style="margin-top:8px">Deixa vazio o que não houver. O + junta outro peso do mesmo tipo.</p>
+<p class="mut sm" style="margin-top:8px">O + junta outro peso do mesmo tipo.</p>
 <div class="day" style="margin:12px 0"><h2>Total a guardar</h2><span class="big" id="dsum" style="font-size:36px"></span></div>
 <p id="derr" class="over" role="alert"></p>
-<button class="p" id="dsave" style="width:100%">Guardar o dia</button>
+<button class="p" id="dsave">Guardar o dia</button>
 </dialog>
 
 <style>
