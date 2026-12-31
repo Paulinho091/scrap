@@ -161,9 +161,22 @@ dialog::backdrop{background:#000a}
 <p class="mut sm">Quanto tempo antes do fim do turno.</p>
 <div class="two"><label class="f">1.º aviso<select id="a1"></select></label><label class="f">2.º aviso<select id="a2"></select></label></div>
 <div id="ah" class="hz"></div>
-<a class="p" id="ics" style="display:block;text-align:center;margin:16px 0 10px;text-decoration:none">Pôr no calendário</a>
-<p class="over sm" id="avm" hidden>Mudaste os avisos. Apaga os antigos do calendário e põe os novos.</p>
-<p class="mut sm">O telemóvel toca de segunda a sexta, mesmo com a app fechada.</p>
+<div id="nt"></div>
+<details id="cald"><summary>Preferes o calendário do telemóvel?</summary>
+<p class="mut sm">Toca de segunda a sexta, mesmo que já tenhas passado tudo ou estejas de férias.</p>
+<a class="b" id="ics" style="display:block;text-align:center;margin:10px 0;color:inherit;text-decoration:none">Pôr no calendário</a>
+<p class="over sm" id="avm" hidden>Mudaste os avisos. Apaga os antigos do calendário e põe os novos.</p></details>
+</dialog>
+
+<style>
+#nt{margin:18px 0 6px}#nt ol{margin:10px 0;padding-left:22px}#nt li{padding:5px 0}.ntl{display:flex;justify-content:space-between;align-items:center;gap:10px;font-weight:700;min-height:48px}.ntl button{font-size:15px;font-weight:500;color:var(--mut);text-decoration:underline}
+.ql div{display:flex;justify-content:space-between;padding:9px 0;border-bottom:1px solid var(--line)}
+</style>
+<dialog id="qd" aria-label="Já passaste o scrap para o computador?">
+<h2 style="font-size:26px;line-height:1.15">Já passaste o scrap para o computador?</h2>
+<div id="ql" class="ql" style="margin:14px 0"></div><p id="qerr" class="over" role="alert"></p>
+<button class="p" id="qs" style="width:100%">Já passei</button>
+<button class="b" id="qn" style="width:100%;margin-top:10px">Ainda não</button>
 </dialog>
 
 <dialog id="mod" aria-label="Motivos">
@@ -230,8 +243,8 @@ const U=()=>esc(cfg.un);
 async function put(r){const{id,_l,...o}=r;
  if(mode==='db'&&!_l){try{await db.doc('registos/'+id).set(o);return true}catch(e){if(e.code!=='invalid_argument')throw e;goLocal()}}
  if(mode!=='local')throw 0;
- local=local.filter(x=>x.id!==id).concat({...r,_l:1});if(!LS.s('reg',local))throw 0;render();return true}
-async function rem(r){if(r._l){local=local.filter(x=>x.id!==r.id);LS.s('reg',local);render()}else await db.doc('registos/'+r.id).delete()}
+ local=local.filter(x=>x.id!==id).concat({...r,_l:1});if(!LS.s('reg',local))throw 0;render();avisa();return true}
+async function rem(r){if(r._l){local=local.filter(x=>x.id!==r.id);LS.s('reg',local);render();avisa()}else await db.doc('registos/'+r.id).delete()}
 function goLocal(){mode='local';local=LS.g('reg',[]).filter(ok);if(!shared.length)cfg={...DEF,...LS.g('cfg',{})};render()}
 
 const row=r=>`<div class="rw"><button class="row" data-ed="${esc(r.id)}"><i class="dot" style="background:var(--${r.t})"></i><span>${TN[r.t]}<small>${esc([visto(r),r.h,r.tu,r.m,r.n].filter(Boolean).join(', ')||'Sem detalhes')}</small></span><b>${f(r.v)} ${U()}</b></button><button class="vr" data-vr="${esc(r.id)}" aria-pressed="${r.pc===true}" aria-label="Visto: está no computador"><i>${r.pc===true?'✓':''}</i></button></div>`;
@@ -321,8 +334,8 @@ function pdraw(){$('pl').innerHTML=pg.map((g,i)=>{const L=g.ids.map(id=>local.fi
  const n=pg.filter(g=>g.ids.some(id=>local.find(r=>r.id===id)?.pc===false)).length;$('pall').hidden=!pg.length;$('pall').disabled=!n;$('pall').textContent=n?'Já passei tudo':'✓ Tudo passado'}
 function popen(){const t=today(),m={};local.filter(r=>r.pc===false||(r.pc&&r.d===t)).sort((a,b)=>a.d<b.d?1:a.d>b.d?-1:(a.ts||0)-(b.ts||0)).forEach(r=>{const k=r.d+r.t;(m[k]??={d:r.d,t:r.t,ids:[]}).ids.push(r.id)});
  const o=T.map(x=>x[0]);pg=Object.values(m).sort((a,b)=>a.d<b.d?1:a.d>b.d?-1:o.indexOf(a.t)-o.indexOf(b.t));$('perr').textContent='';pdraw();$('pcd').showModal()}
-function setPc(ids,v){const l=local.map(r=>ids.includes(r.id)?{...r,pc:v}:r);if(!LS.s('reg',l)){const m='O visto não ficou guardado. O navegador pode estar em modo privado ou sem espaço.';$('perr').textContent=m;if(!$('pcd').open)toast(m);return false}local=l;$('perr').textContent='';render();if($('pcd').open)pdraw();return true}
-function visto1(ids,n){const antes=local.filter(r=>ids.includes(r.id)),v=antes.some(r=>r.pc!==true);if(!setPc(ids,v))return;toast(n+(v?': visto posto':': visto tirado'),()=>{const m=new Map(antes.map(r=>[r.id,r])),l=local.map(r=>m.has(r.id)?{...r,pc:m.get(r.id).pc}:r);if(!LS.s('reg',l))throw 0;local=l;render()})}
+function setPc(ids,v){const l=local.map(r=>ids.includes(r.id)?{...r,pc:v}:r);if(!LS.s('reg',l)){const m='O visto não ficou guardado. O navegador pode estar em modo privado ou sem espaço.';$('perr').textContent=m;if(!$('pcd').open)toast(m);return false}local=l;$('perr').textContent='';render();avisa();if($('pcd').open)pdraw();return true}
+function visto1(ids,n){const antes=local.filter(r=>ids.includes(r.id)),v=antes.some(r=>r.pc!==true);if(!setPc(ids,v))return;toast(n+(v?': visto posto':': visto tirado'),()=>{const m=new Map(antes.map(r=>[r.id,r])),l=local.map(r=>m.has(r.id)?{...r,pc:m.get(r.id).pc}:r);if(!LS.s('reg',l))throw 0;local=l;render();avisa()})}
 $('pl').onclick=e=>{const b=e.target.closest('[data-g]');if(b){const i=b.dataset.g;setPc(pg[i].ids,b.getAttribute('aria-pressed')!=='true');$('pl').querySelector(`[data-g="${i}"]`)?.focus()}};
 $('pall').onclick=()=>setPc(pg.flatMap(g=>g.ids),true);$('pclose').onclick=()=>$('pcd').close();
 // Fechar o dia: um ou mais pesos por tipo, guardados de uma vez
@@ -344,7 +357,7 @@ $('dsave').onclick=async()=>{if(busy)return;let bad=null;const L=[],n=new Date()
  catch{$('derr').textContent='Não ficou tudo guardado. O navegador pode estar em modo privado ou sem espaço.'}
  busy=false;dtot()};
 $('cclose').onclick=()=>$('cfg').close();$('mclose').onclick=()=>$('mv').close();
-function cfgSet(o){const c={...cfg,...o};if(!LS.s('cfg',c)){toast('Não ficou guardado. O navegador pode estar em modo privado.');return false}cfg=c;render();return true}
+function cfgSet(o){const c={...cfg,...o};if(!LS.s('cfg',c)){toast('Não ficou guardado. O navegador pode estar em modo privado.');return false}cfg=c;render();avisa();return true}
 let tw=null,ts=null;
 function tdraw(){const w0=mon(today());$('tl').innerHTML=Array.from({length:8},(_,i)=>add(w0,i*7)).map((w,i)=>{const fd=[0,1,2,3,4].filter(n=>fer(add(w,n))).length,t=fd===5?'F':tsem(w),r=roda(w),mud=fd<5&&cfg.ex?.[w]!==undefined&&t!==r;
  return`<div class="ws"><button data-w="${w}" aria-expanded="${tw===w}"><span>${i===0?'Esta semana':i===1?'Próxima semana':span(w)}<small>${[i<2?span(w):'',mud?'alterada':'',fd&&fd<5?'com dias de férias':''].filter(Boolean).join(', ')}</small></span><b>${t===null?'Escolher':tnome(t)}</b></button>`+(tw!==w?'':`<div class="t3 t4">${[0,1,2].map(k=>`<button data-k="${k}" aria-pressed="${ts===k}">${k==='F'?'Férias':TU[k][0]}</button>`).join('')}</div><div class="act" style="margin:10px 0 14px">${cfg.tr?'<button class="b" data-ap="1">Só nesta semana</button>':''}${ts==='F'?'':'<button class="p" data-ap="2">Nesta e nas seguintes</button>'}</div>`)+'</div>'}).join('');
@@ -354,7 +367,7 @@ function adraw(){const w0=mon(today());
  $('a1').innerHTML=op(AV,mx);$('a2').innerHTML=op([[0,'Sem 2.º aviso'],...AV.filter(z=>z[0]<mx)],mn);
  const hr=(e,l)=>{const m=(e*60-l+1440)%1440;return Math.floor(m/60)+'h'+(m%60?p2(m%60):'')};
  $('ah').innerHTML=TU.map(x=>`<div><span>${x[0]}</span><b>${[mx,mn].filter(Boolean).map(l=>hr(x[2],l)).join(' e ')}</b></div>`).join('');
- const ph=(((roda(w0)-wd(w0,'2026-12-28'))%3)+3)%3,k=`${ph}-${mx}${mn?'-'+mn:''}`;$('ics').href=`lembretes/turnos-${k}.ics`;$('ics').dataset.k=k;$('avm').hidden=!cfg.cal||cfg.cal===k}
+ const ph=(((roda(w0)-wd(w0,'2026-12-28'))%3)+3)%3,k=`${ph}-${mx}${mn?'-'+mn:''}`;$('ics').href=`lembretes/turnos-${k}.ics`;$('ics').dataset.k=k;$('avm').hidden=!cfg.cal||cfg.cal===k;ndraw()}
 function topen(){tw=cfg.tr?null:mon(today());ts=tw?tsem(tw)??0:null;tdraw();abre('tud')}
 $('tl').onclick=e=>{const b=e.target.closest('button');if(!b)return;const x=b.dataset;
  if(x.w){tw=tw===x.w?null:x.w;ts=tw?tsem(tw)??0:null}else if(x.k)ts=x.k==='F'?'F':+x.k;
@@ -405,7 +418,7 @@ $('view').onclick=async e=>{const b=e.target.closest('button');if(!b)return;cons
  else if(b.id==='copy'){const a=wk(week),t=[`Scrap ${span(week)}: ${f(sum(a))} ${cfg.un}`,...T.map(([k,n])=>`${n}: ${f(sum(a.filter(r=>r.t===k)))}`),'',...DL.map((n,i)=>[n,a.filter(r=>r.d===add(week,i))]).filter(z=>z[1].length).map(z=>`${z[0]}: ${f(sum(z[1]))}`)].join('\n');try{await navigator.clipboard.writeText(t);toast('Resumo copiado. Cola-o numa mensagem.')}catch{toast('Não deu para copiar.')}}
  else if(b.id==='xls'){const d=xls();if(d)try{await dl.save({filename:`scrap_${week}.xlsx`,data:d})}catch{toast('O Excel não foi guardado.')}}};
 document.querySelector('nav').onclick=e=>{const g=e.target.closest('button')?.dataset.go;if(g)go(g)};
-const hash=()=>{const h=location.hash.slice(1);if(['registar','semana','historico'].includes(h))tab=h};
+const hash=()=>{const h=location.hash.slice(1),q=/^passei-(\d+)$/.exec(h);if(q){tab='registar';history.replaceState(null,'','#registar');setTimeout(()=>pergunta(+q[1]),0)}if(['registar','semana','historico'].includes(h))tab=h};
 addEventListener('hashchange',()=>{hash();if(!semLink())render()});
 let day=today(),ug=false;const tick=()=>{if(day!==today()||ug!==urg()){day=today();ug=urg();render()}};setInterval(tick,30000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)tick()});
 
@@ -414,10 +427,43 @@ $('rs').onclick=()=>$('rf').click();
 $('rf').onchange=async e=>{const file=e.target.files[0];e.target.value='';if(!file)return;
  try{const o=JSON.parse(await file.text());if(o.app!=='scrap'||!Array.isArray(o.registos))throw 0;
   const m=new Map(local.map(r=>[r.id,r]));let n=0;for(const r of o.registos)if(ok(r)&&r.id&&!m.has(String(r.id))){m.set(String(r.id),{...r,id:String(r.id),_l:1});n++}
-  const l=[...m.values()];if(!LS.s('reg',l))throw 0;local=l;if(!cfg.tr&&o.cfg&&Array.isArray(o.cfg.tr)){cfg={...DEF,...o.cfg};LS.s('cfg',cfg)}$('bkd').close();deCfg=false;render();toast(n===1?'1 registo reposto':n+' registos repostos')}catch{$('cerr').textContent='Este ficheiro não é uma cópia desta app.'}};
+  const l=[...m.values()];if(!LS.s('reg',l))throw 0;local=l;if(!cfg.tr&&o.cfg&&Array.isArray(o.cfg.tr)){cfg={...DEF,...o.cfg,dn:0};LS.s('cfg',cfg)}$('bkd').close();deCfg=false;render();avisa();toast(n===1?'1 registo reposto':n+' registos repostos')}catch{$('cerr').textContent='Este ficheiro não é uma cópia desta app.'}};
+// Notificacoes: o servidor so recebe as horas dos avisos e se ja esta feito, nunca os pesos
+const AVI='https://scrap-avisos.paulinho091.workers.dev',VAP='BARQ0Y4KwIy0cFGV_kLAu_6X_KpoRukaIuyIH5np-d8K4wxdid0cgu0IG6aSQJqImYiH9mnU1ikYkHOEoK95_14';
+const IOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+const ICO=()=>navigator.standalone===true||matchMedia('(display-mode:standalone)').matches;
+const podeN=()=>'serviceWorker'in navigator&&'PushManager'in window&&'Notification'in window;
+const fala=(r,b,k)=>fetch(AVI+r,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b),keepalive:!!k}).then(async x=>{const o=await x.json();if(!x.ok)throw Object.assign(Error(o.erro),{erro:o.erro});return o});
+const fimT=d=>{const t=tdia(d);if(t===null||t==='F')return null;const x=dt(d);x.setHours(TU[t][2],0,0,0);return Math.floor(x/1000)};
+function horas(){const n=Date.now()/1000,a=avs().slice().sort((x,y)=>y-x),o=[];for(let i=0;i<84;i++){const d=add(today(),i);if(dow(d)>4)continue;const e=fimT(d);if(e)a.forEach((l,k)=>{if(e-l*60>n)o.push([e-l*60,e,k+1])})}return o}
+function feito(){if(falta(all()).length)return 0;const h=all().filter(r=>r.d===today()),e=fimT(today());return Math.max(cfg.dn||0,h.length&&h.every(r=>r.pc===true)&&e&&Date.now()/1000<=e?e:0)}
+let nst=LS.g('push',null),nerr='',ntm,nbusy=false;
+const mpush=()=>nst&&{id:nst.id,sub:nst.sub,t:horas(),dn:feito()};
+async function manda(k){if(!nst)return;const b=mpush(),h=JSON.stringify([b.sub,b.t,b.dn]);if(h===nst.h)return;try{await fala('/sync',b,k);if(nst){nst.h=h;LS.s('push',nst)}if(nerr){nerr='';if($('avd').open)ndraw()}}catch{nerr='Sem ligação ao servidor dos avisos. A app volta a tentar sozinha.';if($('avd').open)ndraw()}}
+function avisa(){if(!nst)return;clearTimeout(ntm);ntm=setTimeout(()=>manda(),1200)}
+document.addEventListener('visibilitychange',()=>{clearTimeout(ntm);manda(document.hidden)});addEventListener('online',()=>manda());
+function ndraw(){const e=er=>er?`<p class="over sm" role="alert">${esc(er)}</p>`:'';let h;
+ if(IOS&&!ICO())h=`<b>Para receberes notificações, põe a app no ecrã principal:</b><ol>${local.length?'<li>Se quiseres levar os registos que já tens: Definições, Cópia de segurança, <b>Guardar cópia</b>.</li>':''}<li>No Safari, toca em Partilhar e em <b>Adicionar ao ecrã principal</b>.</li><li>Abre a app pelo ícone novo${local.length?', faz <b>Repor cópia</b>':', escolhe o turno'} e volta a esta página.</li></ol><p class="mut sm">A partir daí, usa sempre o ícone.</p>`;
+ else if(!podeN())h='<p class="mut">Este navegador não dá para receber notificações.</p>';
+ else if(Notification.permission==='denied')h='<p class="over">As notificações estão bloqueadas. Liga-as nas definições do telemóvel, em Notificações, na app Scrap.</p>';
+ else if(!nst)h=`<button class="p" data-n="on" style="width:100%" ${nbusy?'disabled':''}>${nbusy?'A ativar…':'Ativar notificações'}</button><p class="mut sm" style="margin-top:8px">Só toca se faltar passar alguma coisa. Nas férias e ao fim de semana não toca.</p>`+e(nerr);
+ else h=`<div class="ntl"><span>✓ Notificações ativas</span><button data-n="off">Desligar</button></div><button class="b" data-n="teste" style="width:100%">Enviar uma de teste</button>`+(cfg.cal?'<p class="mut sm" style="margin-top:8px">Se puseste avisos no calendário, apaga-os para não tocar a dobrar.</p>':'')+e(nerr);
+ $('nt').innerHTML=h;$('cald').hidden=!!nst}
+$('nt').onclick=async ev=>{const k=ev.target.closest('button')?.dataset.n;if(!k||nbusy)return;nerr='';
+ if(k==='on'){nbusy=true;ndraw();let sb=null;try{const p=await Notification.requestPermission();if(p!=='granted')throw{m:'Sem a tua autorização, as notificações não chegam.'};
+   const reg=await navigator.serviceWorker.ready;sb=await reg.pushManager.getSubscription()||await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:Uint8Array.from(atob(VAP.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0))});
+   const j=sb.toJSON();nst={id:crypto.randomUUID(),sub:{endpoint:j.endpoint,keys:{p256dh:j.keys.p256dh,auth:j.keys.auth}}};const b=mpush();await fala('/sync',b);nst.h=JSON.stringify([b.sub,b.t,b.dn]);if(!LS.s('push',nst))throw 0;toast('Notificações ativas')}
+  catch(x){nst=null;sb?.unsubscribe?.().catch(()=>{});nerr=x?.m||'Não deu para ativar. Vê a ligação à internet e tenta outra vez.'}nbusy=false}
+ else if(k==='off'){const id=nst.id;nst=null;try{localStorage.removeItem('scrap.push')}catch{}fala('/fora',{id}).catch(()=>{});navigator.serviceWorker.ready.then(r=>r.pushManager.getSubscription()).then(x=>x?.unsubscribe()).catch(()=>{})}
+ else{nbusy=true;try{await manda();const o=await fala('/teste',{id:nst.id});if(!o.ok)throw 0;toast('Enviada. Deve chegar em segundos')}catch(x){nerr=x?.erro==='espera'?'Espera 10 segundos antes de enviar outra.':'Não deu para enviar o teste. Desliga e ativa outra vez.'}nbusy=false}
+ ndraw()};
+let qe=0;
+function pergunta(e){qe=e;const p=falta(all());$('qerr').textContent='';$('ql').innerHTML=p.length?T.map(([k,n])=>[n,sum(p.filter(r=>r.t===k))]).filter(x=>x[1]).map(([n,v])=>`<div><span>${n}</span><b>${f(v)} ${U()}</b></div>`).join(''):`<p class="mut">${all().some(r=>r.d===today())?'Na app está tudo com visto.':'Hoje ainda não registaste nenhum peso.'}</p>`;document.querySelectorAll('dialog[open]').forEach(d=>d.close());deCfg=false;$('qd').showModal()}
+$('qs').onclick=()=>{const p=falta(all()).map(r=>r.id);if(p.length&&!setPc(p,true)){$('qerr').textContent=$('perr').textContent;return}if(!cfgSet({dn:qe||cfg.dn||0}))return;$('qd').close();clearTimeout(ntm);manda();toast('Feito. Neste turno não te aviso mais')};
+$('qn').onclick=()=>{$('qd').close();const n=Date.now()/1000,x=nst&&horas().find(z=>z[1]===qe&&z[0]>n);if(cfg.dn===qe)cfgSet({dn:0});const h=x&&new Date(x[0]*1000);toast(h?`Está bem. Aviso-te outra vez às ${p2(h.getHours())}:${p2(h.getMinutes())}`:'Está bem. Não te esqueças antes de saíres')};
+if('serviceWorker'in navigator)navigator.serviceWorker.addEventListener('message',e=>{if(e.data?.passei)pergunta(e.data.passei)});
 // Um link pode trazer uma semana: #s2026-12-14_r10.4a19_... (um grupo por dia, r/a/l/o = tipo). Só entra uma vez.
 function semLink(){const m=/^#s(\d{4}-\d\d-\d\d)_([ralo\d._]+)$/.exec(location.hash);if(!m)return false;
- if(/iPhone|iPad/.test(navigator.userAgent))document.querySelector('link[rel=manifest]')?.remove(); // o ícone fica com este link
  const im=LS.g('imp',[]);if(im.includes(m[0]))return false;
  const K={r:'rolo',a:'angulo',l:'largura',o:'outros'},w=m[1],L=[];
  m[2].split('_').forEach((x,i)=>{for(const[,k,v]of x.matchAll(/([ralo])(\d+(?:\.\d+)?)/g))L.push({id:'l'+w+'-'+L.length,d:add(w,i),t:K[k],v:+v,m:'',n:'',tu:'',h:'',ts:L.length+1,_l:1})});
@@ -427,6 +473,7 @@ hash();goLocal();if(local.some(r=>r.pc===undefined&&r.d===today())){local=local.
 navigator.storage?.persist?.().catch(()=>{});
 addEventListener('storage',e=>{if(e.key==='scrap.reg')goLocal()});
 if('serviceWorker'in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+if(nst){avisa();if(podeN())navigator.serviceWorker.ready.then(r=>r.pushManager.getSubscription()).then(x=>{if(!x||Notification.permission!=='granted'){nst=null;try{localStorage.removeItem('scrap.push')}catch{}return}const j=x.toJSON();if(j.endpoint!==nst.sub.endpoint){nst.sub={endpoint:j.endpoint,keys:{p256dh:j.keys.p256dh,auth:j.keys.auth}};LS.s('push',nst);manda()}}).catch(()=>{})}
 }
 </script>
 </body>
