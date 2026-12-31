@@ -252,8 +252,10 @@ const roda=w=>{const a=cfg.tr;if(!a?.length)return null;const x=a.filter(z=>z.w<
 const tsem=w=>cfg.ex?.[w]??roda(w);
 const fer=d=>(cfg.fe||[]).find(x=>d>=x.a&&d<=x.b);
 const tdia=d=>fer(d)?'F':tsem(mon(d));
+// Dia com turno a acabar: manha e tarde de segunda a sexta; a noite comeca na segunda a noite, por isso acaba de terca a sabado
+const trab=d=>{const t=tsem(mon(d)),n=dow(d);if(t===null||t==='F')return null;return t===2?(n>0&&n<6&&!fer(add(d,-1))?t:null):(n<5&&!fer(d)?t:null)};
 const tnome=t=>t==='F'?'Férias':t===null?'':TU[t][0];
-const mins=()=>{const t=tdia(today());if(t===null||t==='F')return null;const n=new Date();return(TU[t][2]*60-n.getHours()*60-n.getMinutes()+1440)%1440};
+const mins=()=>{const t=trab(today());if(t===null)return null;const n=new Date();return(TU[t][2]*60-n.getHours()*60-n.getMinutes()+1440)%1440};
 const AV=[[120,'2 horas'],[90,'1 hora e meia'],[60,'1 hora'],[45,'45 minutos'],[30,'30 minutos'],[15,'15 minutos'],[10,'10 minutos'],[5,'5 minutos']];
 const avs=()=>{const a=Array.isArray(cfg.av)?cfg.av.filter(x=>AV.some(z=>z[0]===x)):[];return a.length?a:[60]};
 const urg=()=>{const m=mins();return m!==null&&m<=Math.max(...avs())&&falta(all()).length>0};
@@ -266,7 +268,7 @@ const note=()=>(late?'<p class="note">Ainda sem ligação aos registos guardados
 function ult(){const w=weeks().find(x=>wk(x).some(r=>r.d<today()));if(!w)return'';
  return`<button class="b" data-open="${w}" style="width:100%;margin-top:16px;padding:14px 16px;display:flex;justify-content:space-between;align-items:center;gap:12px;text-align:left"><span>${w===mon(today())?'Esta semana':'Última semana'}<small style="display:block;color:var(--mut);font-size:14px">${span(w)}, toca para ver</small></span><b style="font-size:22px">${f(sum(wk(w)))} ${U()}</b></button>`}
 function vReg(){const t=today(),a=all().filter(r=>r.d===t),s=sum(a),L=cfg.lim;
- return`<div class="top"><div><h1>Registo de scrap</h1><p class="mut">${DL[dow(t)]}, ${sh(t)}</p>${cfg.tr?`<button class="tn" data-tu="${tdia(t)==='F'&&fer(t)?2:1}">${tdia(t)==='F'?(fer(t)?`Férias até ${sh(fer(t).b)}`:'Férias'):`Turno da ${tnome(tdia(t)).toLowerCase()}, ${TU[tdia(t)][1]}`}</button>`:''}</div><button class="b" id="gear">Definições</button></div>${note()}${cfg.tr||cfg.semtr?'':`<div class="note"><b>Em que turno estás esta semana?</b><div class="t3">${TU.map((x,i)=>`<button data-t0="${i}">${x[0]}<small>${x[1]}</small></button>`).join('')}</div><button data-semtr="1" class="lk">Não trabalho por turnos</button></div>`}${aviso()}
+ return`<div class="top"><div><h1>Registo de scrap</h1><p class="mut">${DL[dow(t)]}, ${sh(t)}</p>${cfg.tr?`<button class="tn" data-tu="${tdia(t)==='F'&&fer(t)?2:1}">${tdia(t)==='F'?(fer(t)?`Férias até ${sh(fer(t).b)}`:'Férias'):`Turno da ${tnome(tdia(t)).toLowerCase()}, ${tdia(t)===2&&dow(t)===0?'começa hoje à meia-noite':TU[tdia(t)][1]}`}</button>`:''}</div><button class="b" id="gear">Definições</button></div>${note()}${cfg.tr||cfg.semtr?'':`<div class="note"><b>Em que turno estás esta semana?</b><div class="t3">${TU.map((x,i)=>`<button data-t0="${i}">${x[0]}<small>${x[1]}</small></button>`).join('')}</div><button data-semtr="1" class="lk">Não trabalho por turnos</button></div>`}${aviso()}
 <div class="tiles">${T.map(([k,n])=>{const q=a.filter(r=>r.t===k),on=q.length&&!q.some(r=>r.pc!==true);return`<div class="tw${q.length?' has':''}"><button class="tile" data-new="${k}" style="background:var(--${k})" ${mode==='wait'?'disabled':''}><b>${n}</b><span>Hoje ${f(sum(q))} ${U()}</span></button>${q.length?`<button class="vt" data-vt="${k}" aria-pressed="${on}" aria-label="${n}: ${on?'já está no computador':'pôr visto'}">${on?'✓ No computador':'Pôr visto'}</button>`:''}</div>`}).join('')}</div>
 <button class="p" id="fdia" style="width:100%;margin-top:10px" ${mode==='wait'?'disabled':''}>Fechar o dia, tudo de uma vez</button>
 <div class="day"><h2>Total de hoje</h2><span class="big">${f(s)} <small style="font-size:20px">${U()}</small></span></div>
@@ -428,8 +430,8 @@ const IOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='M
 const ICO=()=>navigator.standalone===true||matchMedia('(display-mode:standalone)').matches;
 const podeN=()=>'serviceWorker'in navigator&&'PushManager'in window&&'Notification'in window;
 const fala=(r,b,k)=>fetch(AVI+r,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b),keepalive:!!k}).then(async x=>{const o=await x.json();if(!x.ok)throw Object.assign(Error(o.erro),{erro:o.erro});return o});
-const fimT=d=>{const t=tdia(d);if(t===null||t==='F')return null;const x=dt(d);x.setHours(TU[t][2],0,0,0);return Math.floor(x/1000)};
-function horas(){const n=Date.now()/1000,a=avs().slice().sort((x,y)=>y-x),o=[];for(let i=0;i<84;i++){const d=add(today(),i);if(dow(d)>4)continue;const e=fimT(d);if(e)a.forEach((l,k)=>{if(e-l*60>n)o.push([e-l*60,e,k+1])})}return o}
+const fimT=d=>{const t=trab(d);if(t===null)return null;const x=dt(d);x.setHours(TU[t][2],0,0,0);return Math.floor(x/1000)};
+function horas(){const n=Date.now()/1000,a=avs().slice().sort((x,y)=>y-x),o=[];for(let i=0;i<84;i++){const d=add(today(),i),e=fimT(d);if(e)a.forEach((l,k)=>{if(e-l*60>n)o.push([e-l*60,e,k+1])})}return o}
 function feito(){if(falta(all()).length)return 0;const h=all().filter(r=>r.d===today()),e=fimT(today());return Math.max(cfg.dn||0,h.length&&h.every(r=>r.pc===true)&&e&&Date.now()/1000<=e?e:0)}
 let nst=LS.g('push',null),nerr='',ntm,nbusy=false;
 const mpush=()=>nst&&{id:nst.id,sub:nst.sub,t:horas(),dn:feito()};
